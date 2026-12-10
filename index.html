@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Погода — Волгореченск</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background-color: transparent;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 8px;
+    }
+    .widget {
+      background: #ffffff;
+      border: 2px solid #e63946;
+      border-radius: 24px;
+      width: 100%;
+      padding: 18px;
+      color: #1d1d1f;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .city {
+      font-size: 18px;
+      font-weight: 800;
+      color: #e63946;
+    }
+    .refresh-btn {
+      background: #fff0f1;
+      color: #e63946;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .main-weather {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .temp {
+      font-size: 48px;
+      font-weight: 800;
+      color: #1d1d1f;
+      line-height: 1;
+    }
+    .temp span {
+      color: #e63946;
+    }
+    .icon-box {
+      text-align: right;
+    }
+    .icon {
+      font-size: 38px;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .desc {
+      font-size: 12px;
+      font-weight: 600;
+      color: #555;
+    }
+    .details {
+      background: #e63946;
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 12px;
+    }
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .detail-label {
+      opacity: 0.85;
+      font-size: 9px;
+      text-transform: uppercase;
+    }
+    .detail-value {
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .forecast {
+      border-top: 1px solid #ffe3e5;
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .forecast-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      padding: 5px 8px;
+      background: #fff8f8;
+      border-radius: 10px;
+    }
+    .f-day {
+      font-weight: 700;
+      color: #1d1d1f;
+      width: 95px;
+    }
+    .f-icon {
+      font-size: 16px;
+    }
+    .f-temps {
+      font-weight: 700;
+      text-align: right;
+      width: 80px;
+    }
+    .f-max {
+      color: #e63946;
+    }
+    .f-min {
+      color: #888;
+      font-weight: 500;
+    }
+    .updated {
+      text-align: center;
+      font-size: 10px;
+      color: #999;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="widget">
+    <div class="header">
+      <div class="city">Волгореченск</div>
+      <button class="refresh-btn" onclick="loadWeather()">↻</button>
+    </div>
+
+    <div class="main-weather">
+      <div class="temp" id="temp">--<span>°</span></div>
+      <div class="icon-box">
+        <div class="icon" id="icon">⏳</div>
+        <div class="desc" id="desc">Загрузка...</div>
+      </div>
+    </div>
+
+    <div class="details">
+      <div class="detail-item">
+        <span class="detail-label">Ощущается</span>
+        <span class="detail-value" id="feels">--°</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Ветер</span>
+        <span class="detail-value" id="wind">-- м/с</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Влажность</span>
+        <span class="detail-value" id="humidity">--%</span>
+      </div>
+    </div>
+
+    <div class="forecast" id="forecast"></div>
+    <div class="updated" id="updated">Обновление...</div>
+  </div>
+
+  <script>
+    function getWeatherInfo(code) {
+      const map = {
+        0: ['☀️', 'Ясно'],
+        1: ['🌤️', 'Малооблачно'],
+        2: ['⛅', 'Переменная облачность'],
+        3: ['☁️', 'Пасмурно'],
+        45: ['🌫️', 'Туман'],
+        48: ['🌫️', 'Изморозь'],
+        51: ['🌦️', 'Слабая морось'],
+        53: ['🌦️', 'Морось'],
+        55: ['🌧️', 'Сильная морось'],
+        61: ['🌧️', 'Небольшой дождь'],
+        63: ['🌧️', 'Дождь'],
+        65: ['⛈️', 'Сильный дождь'],
+        71: ['🌨️', 'Небольшой снег'],
+        73: ['❄️', 'Снег'],
+        75: ['❄️', 'Сильный снегопад'],
+        80: ['🌦️', 'Ливень'],
+        85: ['🌨️', 'Снегопад'],
+        95: ['⛈️', 'Гроза']
+      };
+      return map[code] || ['🌡️', 'Облачно'];
+    }
+
+    function formatDayName(dateStr, index) {
+      if (index === 0) return 'Сегодня';
+      if (index === 1) return 'Завтра';
+      const date = new Date(dateStr + 'T12:00:00');
+      const days = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+      return `${days[date.getDay()]}, ${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    async function loadWeather() {
+      const descEl = document.getElementById('desc');
+      const updatedEl = document.getElementById('updated');
+      const forecastEl = document.getElementById('forecast');
+      descEl.textContent = 'Обновляю...';
+
+      // Безопасная сборка адреса через коды символов
+      const domain = String.fromCharCode(97,112,105,46,111,112,101,110,45,109,101,116,101,111,46,99,111,109);
+      const path = '/v1/forecast?latitude=57.4419&longitude=41.1583'
+        + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m'
+        + '&daily=weather_code,temperature_2m_max,temperature_2m_min'
+        + '&wind_speed_unit=ms&timezone=Europe%2FMoscow';
+      const url = 'https://' + domain + path;
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Код ' + response.status);
+
+        const data = await response.json();
+        const current = data.current;
+        const daily = data.daily;
+
+        const [curIcon, curText] = getWeatherInfo(current.weather_code);
+        document.getElementById('temp').innerHTML = `${Math.round(current.temperature_2m)}<span>°</span>`;
+        document.getElementById('feels').textContent = `${Math.round(current.apparent_temperature)}°`;
+        document.getElementById('wind').textContent = `${Math.round(current.wind_speed_10m)} м/с`;
+        document.getElementById('humidity').textContent = `${current.relative_humidity_2m}%`;
+        document.getElementById('icon').textContent = curIcon;
+        descEl.textContent = curText;
+
+        let forecastHTML = '';
+        for (let i = 0; i < daily.time.length; i++) {
+          const dayLabel = formatDayName(daily.time[i], i);
+          const [dayIcon] = getWeatherInfo(daily.weather_code[i]);
+          const maxT = Math.round(daily.temperature_2m_max[i]);
+          const minT = Math.round(daily.temperature_2m_min[i]);
+
+          forecastHTML += `
+            <div class="forecast-row">
+              <span class="f-day">${dayLabel}</span>
+              <span class="f-icon">${dayIcon}</span>
+              <span class="f-temps"><span class="f-max">${maxT}°</span> / <span class="f-min">${minT}°</span></span>
+            </div>
+          `;
+        }
+        forecastEl.innerHTML = forecastHTML;
+
+        const now = new Date();
+        updatedEl.textContent = `Обновлено в ${now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+      } catch (e) {
+        descEl.textContent = 'Ошибка';
+        updatedEl.textContent = e.message;
+      }
+    }
+
+    loadWeather();
+  </script>
+</body>
+</html>
